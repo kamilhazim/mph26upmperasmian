@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Imbasan Perasmian</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ceremonial, high-tech, confident — a launch moment, not a toy
+   IDEA: a biometric palm scanner at a secure door, built into the stage
+   PICTURE: one large glowing palm outline that fills with light as it scans
+   COLOUR and TYPE: near-black ground, cyan scan light, green for granted; Chakra Petch + Inter
+   LAYOUT: full-screen kiosk, title top, palm centre, status line below; setup card for the operator */
+:root{color-scheme:dark;--bg:#04080b;--ink:#e8f6fa;--dim:#7d98a3;--scan:#3fe0ff;--ok:#3dff8a;--card:#0c161c;--line:#1d3540}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+#stage{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr auto;align-items:center;justify-items:center;
+  padding:max(4vh,20px) 5vw;background:radial-gradient(ellipse at 50% 55%,#0b2430 0%,var(--bg) 62%)}
+#stage::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:44px 44px;mask-image:radial-gradient(ellipse at 50% 55%,#000 20%,transparent 70%);-webkit-mask-image:radial-gradient(ellipse at 50% 55%,#000 20%,transparent 70%)}
+header{text-align:center;position:relative}
+h1{font:700 clamp(30px,5.4vw,56px)/1.05 "Chakra Petch",sans-serif;margin:0;letter-spacing:.02em;text-wrap:balance}
+.sub{font:500 clamp(15px,2vw,20px)/1.3 "Chakra Petch",sans-serif;color:var(--scan);margin-top:10px}
+#pad{position:relative;height:min(58vh,72vw);aspect-ratio:220/300;cursor:pointer}
+#pad svg{width:100%;height:100%;overflow:visible}
+.glow{filter:drop-shadow(0 0 10px var(--scan)) drop-shadow(0 0 28px rgba(63,224,255,.45))}
+#ring{position:absolute;inset:-9%;border-radius:50%;border:2px solid rgba(63,224,255,.25);animation:breathe 2.6s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.04);border-color:rgba(63,224,255,.55)}}
+footer{text-align:center;position:relative;min-height:86px}
+#status{font:600 clamp(18px,2.6vw,26px)/1.2 "Chakra Petch",sans-serif}
+#hint{color:var(--dim);margin-top:6px;font-size:clamp(14px,1.7vw,17px)}
+#pct{font:700 15px "Chakra Petch",sans-serif;color:var(--scan);margin-top:6px;height:20px}
+body.scanning #ring{animation:none;border-color:var(--scan);box-shadow:0 0 40px rgba(63,224,255,.35) inset}
+body.lost #status{color:#ffb547}
+/* granted */
+#granted{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;
+  background:radial-gradient(circle,rgba(61,255,138,.22),rgba(4,8,11,.94) 60%);opacity:0;pointer-events:none;transition:opacity .25s}
+body.ok #granted{opacity:1}
+#granted .check{width:min(26vh,34vw);aspect-ratio:1;border-radius:50%;border:4px solid var(--ok);display:grid;place-items:center;
+  box-shadow:0 0 60px rgba(61,255,138,.6),0 0 0 0 rgba(61,255,138,.5) inset;transform:scale(.6);transition:transform .45s cubic-bezier(.2,1.6,.4,1)}
+body.ok #granted .check{transform:scale(1)}
+#granted path{stroke-dasharray:120;stroke-dashoffset:120;transition:stroke-dashoffset .5s .2s ease-out}
+body.ok #granted path{stroke-dashoffset:0}
+#granted h2{font:700 clamp(40px,8vw,92px)/1 "Chakra Petch",sans-serif;color:var(--ok);margin:28px 0 8px;letter-spacing:.04em;text-shadow:0 0 30px rgba(61,255,138,.7)}
+#granted p{font:600 clamp(16px,2.4vw,24px) "Chakra Petch",sans-serif;margin:0;color:var(--ink)}
+.burst{position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px;border-radius:50%;border:2px solid var(--ok);opacity:0}
+body.ok .burst{animation:burst 1.4s ease-out forwards}
+body.ok .burst:nth-child(2){animation-delay:.25s}body.ok .burst:nth-child(3){animation-delay:.5s}
+@keyframes burst{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(70)}}
+/* video */
+#vwrap{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .8s}
+body.play #vwrap{opacity:1;pointer-events:auto}
+video{width:100%;height:100%;object-fit:contain;background:#000}
+#novideo{position:absolute;inset:0;display:none;place-content:center;text-align:center;font:600 28px "Chakra Petch",sans-serif;color:var(--dim)}
+#tapplay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:none}
+/* operator */
+#corner{position:fixed;left:0;top:0;width:90px;height:90px;z-index:5}
+#setup{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:rgba(2,5,7,.82);padding:20px;overflow:auto;touch-action:auto}
+#setup.hide{display:none}
+.card{width:min(560px,100%);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px;-webkit-user-select:text;user-select:text}
+.card h3{font:700 26px/1.1 "Chakra Petch",sans-serif;margin:0 0 4px}
+.card .note{color:var(--dim);font-size:14px;margin:0 0 18px}
+label{display:block;font-size:14px;color:var(--dim);margin:14px 0 6px}
+input[type=text],select{width:100%;font:16px Inter,sans-serif;color:var(--ink);background:#060d11;border:1px solid var(--line);border-radius:10px;padding:12px;min-height:46px}
+input[type=file]{font-size:15px;color:var(--ink);width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--scan);outline-offset:2px}
+button{font:600 17px "Chakra Petch",sans-serif;min-height:48px;padding:0 22px;border-radius:10px;border:0;cursor:pointer}
+.go{background:var(--scan);color:#00222c;width:100%;margin-top:22px}
+.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}.row button{flex:1}
+.tips{margin:18px 0 0;padding:14px 16px;border-radius:10px;background:#081117;color:var(--dim);font-size:13.5px;line-height:1.5}
+.tips b{color:var(--ink);font-weight:600}
+#vstat{font-size:13.5px;margin-top:6px;color:var(--ok)}
+@media (prefers-reduced-motion:reduce){#ring,body.ok .burst{animation:none}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <header><h1 id="tTitle">Majlis Perasmian</h1><div class="sub" id="tSub">Program Kesihatan Komuniti</div></header>
+  <div id="pad" aria-label="Pengimbas tapak tangan">
+    <div id="ring"></div>
+    <svg viewBox="0 0 220 300" aria-hidden="true">
+      <defs>
+        <g id="hand">
+          <rect x="40" y="118" width="132" height="146" rx="52"/>
+          <rect x="22" y="128" width="34" height="98" rx="17" transform="rotate(-32 39 226)"/>
+          <rect x="44" y="42" width="31" height="112" rx="15.5"/>
+          <rect x="79" y="22" width="31" height="128" rx="15.5"/>
+          <rect x="114" y="34" width="31" height="118" rx="15.5"/>
+          <rect x="147" y="68" width="27" height="92" rx="13.5"/>
+        </g>
+        <clipPath id="clip"><use href="#hand"/></clipPath>
+        <pattern id="grid" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="4.5" cy="4.5" r="1" fill="#3fe0ff" opacity=".45"/></pattern>
+        <linearGradient id="fillg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#3fe0ff" stop-opacity=".55"/><stop offset="1" stop-color="#3dff8a" stop-opacity=".25"/></linearGradient>
+      </defs>
+      <g class="glow"><use href="#hand" fill="none" stroke="#3fe0ff" stroke-width="6"/></g>
+      <use href="#hand" fill="#061318"/>
+      <g clip-path="url(#clip)">
+        <rect width="220" height="300" fill="url(#grid)"/>
+        <rect id="fill" x="0" y="300" width="220" height="300" fill="url(#fillg)"/>
+        <g id="beam" opacity="0"><rect x="0" y="-14" width="220" height="14" fill="#3fe0ff" opacity=".22"/><rect x="0" y="-2" width="220" height="3" fill="#bff6ff"/></g>
+      </g>
+    </svg>
+  </div>
+  <footer>
+    <div id="status">Letakkan tapak tangan di sini</div>
+    <div id="hint">Tekan dan tahan untuk merasmikan</div>
+    <div id="pct"></div>
+  </footer>
+</div>
+
+<div id="granted"><div class="burst"></div><div class="burst"></div><div class="burst"></div>
+  <div class="check"><svg viewBox="0 0 60 60" width="55%"><path d="M14 31 L26 43 L47 19" fill="none" stroke="#3dff8a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <h2>AKSES DIBENARKAN</h2><p>Access granted · Majlis dirasmikan</p>
+</div>
+
+<div id="vwrap"><video id="vid" playsinline preload="auto"></video>
+  <div id="novideo">Video montaj dimainkan di sini<br><span style="font-size:16px">(tiada video dimuatkan dalam mod demo)</span></div>
+  <button id="tapplay" class="go" style="width:auto">▶ Main video</button>
+</div>
+
+<div id="corner" title="Tahan 2 saat untuk tetapan"></div>
+
+<div id="setup">
+  <div class="card">
+    <h3>Tetapan operator</h3>
+    <p class="note">Sediakan sebelum majlis. Tahan bucu kiri atas skrin 2 saat untuk kembali ke sini.</p>
+    <label for="iTitle">Tajuk</label><input type="text" id="iTitle" value="Majlis Perasmian">
+    <label for="iSub">Sub-tajuk</label><input type="text" id="iSub" value="Program Kesihatan Komuniti">
+    <label for="iHold">Tempoh tahan tangan</label>
+    <select id="iHold"><option value="1500">1.5 saat</option><option value="2500" selected>2.5 saat</option><option value="3500">3.5 saat</option></select>
+    <label for="iVid">Video montaj (dari iPad / Files)</label><input type="file" id="iVid" accept="video/*">
+    <div id="vstat"></div>
+    <button class="go" id="bStart">Mula — paparan sedia</button>
+    <div class="row"><button class="ghost" id="bTest">Uji animasi</button></div>
+    <label for="iLink">Pautan dengan tetapan ini (untuk peranti lain)</label>
+    <div class="row" style="margin-top:0;flex-wrap:nowrap"><input type="text" id="iLink" readonly style="flex:1"><button class="ghost" id="bCopy" style="flex:none">Salin</button></div>
+    <div class="tips"><b>Sebelum majlis:</b> letak fail <b>montaj.mp4</b> dalam folder yang sama dengan halaman ini untuk dimuatkan automatik, atau pilih fail di atas. Matikan Auto-Lock, hidupkan Guided Access, sambung HDMI ke skrin besar, dan uji bunyi melalui sistem PA. Operator boleh tekan <b>Space/Enter</b> pada papan kekunci Bluetooth sebagai sandaran.</div>
+  </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const body=document.body, vid=$('vid'), fill=$('fill'), beam=$('beam');
+let holdMs=2500, prog=0, active=new Set(), state='idle', last=0, unlocked=false, hasVideo=false, ac=null, hum=null;
+
+// ===== TETAPAN AWAL — ubah di sini =====
+const CONFIG={
+  title:'PROGRAM KESIHATAN KOMUNITI WIRA PUTRA',
+  subtitle:'MINDA SIHAT, WIRA HEBAT',
+  holdMs:2500,              // 1500 / 2500 / 3500
+  video:'montaj.mp4',       // nama fail video dalam folder yang sama ('' = tiada)
+  skipSetup:true            // true = terus ke skrin imbasan bila dibuka
+};
+// Pautan boleh mengatasi tetapan: ?t=Tajuk&s=Sub-tajuk&h=2500&v=montaj.mp4&setup=1
+const q=new URLSearchParams(location.search);
+if(q.get('t'))CONFIG.title=q.get('t');
+if(q.has('s'))CONFIG.subtitle=q.get('s');
+if(+q.get('h'))CONFIG.holdMs=+q.get('h');
+if(q.has('v'))CONFIG.video=q.get('v');
+if(q.has('setup'))CONFIG.skipSetup=false;
+
+$('iTitle').value=CONFIG.title;$('iSub').value=CONFIG.subtitle;
+const hs=$('iHold');if(![...hs.options].some(o=>+o.value===CONFIG.holdMs)){const o=document.createElement('option');o.value=CONFIG.holdMs;o.textContent=(CONFIG.holdMs/1000)+' saat';hs.appendChild(o)}
+hs.value=String(CONFIG.holdMs);
+
+function apply(){
+  $('tTitle').textContent=$('iTitle').value||'Majlis Perasmian';
+  $('tSub').textContent=$('iSub').value;
+  holdMs=+$('iHold').value;
+  makeLink();
+}
+function makeLink(){
+  const p=new URLSearchParams({t:$('iTitle').value,s:$('iSub').value,h:$('iHold').value});
+  if(CONFIG.video&&!vid.src.startsWith('blob:'))p.set('v',CONFIG.video);
+  $('iLink').value=location.origin+location.pathname+'?'+p.toString();
+}
+['iTitle','iSub','iHold'].forEach(id=>$(id).addEventListener('input',apply));
+
+// video from the same folder
+if(CONFIG.video){
+  vid.src=CONFIG.video;hasVideo=true;
+  $('vstat').textContent='Video tetapan: '+CONFIG.video;
+}
+vid.addEventListener('error',()=>{
+  if(vid.src.startsWith('blob:'))return;
+  hasVideo=false;$('vstat').style.color='#ffb547';
+  $('vstat').textContent='⚠ '+(CONFIG.video||'Video')+' tidak dijumpai — pilih fail di bawah';
+  if(state!=='play'){reset();$('setup').classList.remove('hide')}
+});
+$('iVid').addEventListener('change',e=>{
+  const f=e.target.files[0]; if(!f)return;
+  vid.src=URL.createObjectURL(f); vid.load(); hasVideo=true; unlocked=false;
+  $('vstat').style.color='';
+  $('vstat').textContent='✓ '+f.name+' ('+(f.size/1048576).toFixed(0)+' MB) dimuatkan';
+  makeLink();
+});
+$('bCopy').addEventListener('click',()=>{
+  const i=$('iLink');i.select();
+  const done=()=>{$('bCopy').textContent='Disalin ✓';setTimeout(()=>$('bCopy').textContent='Salin',1500)};
+  try{navigator.clipboard.writeText(i.value).then(done).catch(()=>{try{document.execCommand('copy');done()}catch(e){}})}catch(e){}
+});
+
+// audio
+function audio(){
+  if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
+  if(ac&&ac.state==='suspended')ac.resume();
+}
+function tone(f,d,type='sine',v=.15,t0=0){
+  if(!ac)return;const t=ac.currentTime+t0,o=ac.createOscillator(),g=ac.createGain();
+  o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.05);
+}
+function humOn(){if(!ac||hum)return;const o=ac.createOscillator(),g=ac.createGain();o.type='sawtooth';o.frequency.value=110;g.gain.value=.03;o.connect(g).connect(ac.destination);o.start();hum={o,g}}
+function humOff(){if(hum){try{hum.o.stop()}catch(e){}hum=null}}
+// unlock video sound inside a real touch (iPad blocks sound otherwise)
+function unlockVideo(){
+  if(!hasVideo||unlocked)return;
+  vid.muted=false;const p=vid.play();
+  if(p)p.then(()=>{vid.pause();vid.currentTime=0;unlocked=true}).catch(()=>{});
+}
+
+// palm pad
+const pad=$('pad');
+pad.addEventListener('pointerdown',e=>{
+  if(state!=='idle'&&state!=='scan')return;
+  e.preventDefault();audio();unlockVideo();
+  active.add(e.pointerId);
+  if(state==='idle'){state='scan';body.classList.add('scanning');body.classList.remove('lost');humOn();tone(880,.12,'square',.08)}
+});
+const up=e=>{active.delete(e.pointerId)};
+['pointerup','pointercancel','pointerleave'].forEach(t=>pad.addEventListener(t,up));
+document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+document.addEventListener('gesturestart',e=>e.preventDefault());
+
+const msgs=[[0,'Mengimbas tapak tangan…'],[.35,'Mengesahkan identiti VIP…'],[.7,'Mengaktifkan sistem…']];
+let tick=0;
+function loop(t){
+  const dt=Math.min(64,t-(last||t));last=t;
+  if(state==='scan'){
+    if(active.size){
+      prog=Math.min(1,prog+dt/holdMs);
+      const m=msgs.filter(x=>prog>=x[0]).pop();$('status').textContent=m[1];$('hint').textContent='Teruskan menahan tangan';
+      $('pct').textContent=Math.round(prog*100)+'%';
+      if(hum)hum.o.frequency.value=110+prog*220;
+      if(Math.floor(prog*10)>tick){tick=Math.floor(prog*10);tone(1200+tick*60,.05,'square',.04)}
+      if(prog>=1)grant();
+    }else{
+      prog=Math.max(0,prog-dt/500);body.classList.add('lost');
+      $('status').textContent='Imbasan terganggu';$('hint').textContent='Letakkan semula tapak tangan';
+      $('pct').textContent=prog?Math.round(prog*100)+'%':'';
+      if(hum)hum.g.gain.value=.012;
+      if(prog===0){state='idle';tick=0;humOff();body.classList.remove('scanning');setTimeout(()=>{if(state==='idle')resetText()},1400)}
+    }
+    if(active.size&&hum)hum.g.gain.value=.03;
+  }
+  const y=300-prog*300;fill.setAttribute('y',y);
+  beam.setAttribute('opacity',state==='scan'?1:0);
+  beam.setAttribute('transform','translate(0,'+(state==='scan'?(t/4)%314:0)+')');
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+function resetText(){$('status').textContent='Letakkan tapak tangan di sini';$('hint').textContent='Tekan dan tahan untuk merasmikan';$('pct').textContent='';body.classList.remove('lost')}
+
+function grant(){
+  if(state==='ok'||state==='play')return;
+  state='ok';prog=1;humOff();body.classList.remove('scanning','lost');body.classList.add('ok');
+  [523,659,784,1047].forEach((f,i)=>tone(f,.5,'triangle',.18,i*.11));
+  setTimeout(playVideo,2600);
+}
+function playVideo(){
+  state='play';body.classList.add('play');
+  if(!hasVideo){$('novideo').style.display='grid';return}
+  $('novideo').style.display='none';vid.currentTime=0;vid.muted=false;
+  const p=vid.play();
+  if(p)p.catch(()=>{$('tapplay').style.display='block'});
+  setTimeout(()=>body.classList.remove('ok'),900);
+}
+$('tapplay').addEventListener('click',()=>{vid.play();$('tapplay').style.display='none'});
+
+function reset(){
+  vid.pause();try{vid.currentTime=0}catch(e){}
+  state='idle';prog=0;tick=0;active.clear();humOff();
+  body.classList.remove('ok','play','scanning','lost');$('novideo').style.display='none';$('tapplay').style.display='none';resetText();
+}
+
+// operator: hold top-left corner 2s → setup
+let ct=null;
+$('corner').addEventListener('pointerdown',e=>{e.preventDefault();ct=setTimeout(()=>{reset();$('setup').classList.remove('hide')},2000)});
+['pointerup','pointercancel','pointerleave'].forEach(t=>$('corner').addEventListener(t,()=>clearTimeout(ct)));
+document.addEventListener('keydown',e=>{
+  if(!$('setup').classList.contains('hide'))return;
+  if(e.key===' '||e.key==='Enter'){e.preventDefault();audio();if(state==='idle'||state==='scan')grant()}
+  if(e.key==='r'||e.key==='R'||e.key==='Escape')reset();
+});
+
+$('bStart').addEventListener('click',()=>{
+  apply();audio();unlockVideo();reset();$('setup').classList.add('hide');
+  const el=document.documentElement,fs=el.requestFullscreen||el.webkitRequestFullscreen;
+  if(fs){try{const r=fs.call(el);if(r&&r.catch)r.catch(()=>{})}catch(e){}}
+});
+$('bTest').addEventListener('click',()=>{apply();audio();unlockVideo();reset();$('setup').classList.add('hide');setTimeout(grant,300)});
+
+apply();
+if(CONFIG.skipSetup&&hasVideo)$('setup').classList.add('hide');
+}
+</script>
+</body>
+</html>
