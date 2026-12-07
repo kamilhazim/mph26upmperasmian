@@ -77,6 +77,9 @@ button{font:600 17px "Chakra Petch",sans-serif;min-height:48px;padding:0 22px;bo
 .tips b{color:var(--ink);font-weight:600}
 #vstat{font-size:13.5px;margin-top:6px;color:var(--ok)}
 @media (prefers-reduced-motion:reduce){#ring,body.ok .burst{animation:none}}
+/* cursor: black dot over the hand, hidden while scanning, granted, video, or idle */
+#pad{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Ccircle cx='6' cy='6' r='4' fill='%23000'/%3E%3C/svg%3E") 6 6,auto}
+body.scanning,body.scanning *,body.ok,body.ok *,body.play,body.play *,body.idle #stage,body.idle #stage *{cursor:none!important}
 </style>
 </head>
 <body>
@@ -311,6 +314,8 @@ $('bTest').addEventListener('click',()=>{apply();audio();unlockVideo();reset();$
 apply();
 if(CONFIG.skipSetup&&hasVideo)$('setup').classList.add('hide');
 }
+// hide cursor after 2 s without movement
+let mt;document.addEventListener('pointermove',()=>{document.body.classList.remove('idle');clearTimeout(mt);mt=setTimeout(()=>document.body.classList.add('idle'),2000)});
 </script>
 </body>
 </html>
